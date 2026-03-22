@@ -6,11 +6,26 @@
     <title>将来のお子さまへのお金診断 - MIRAI Lab</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        /* ① 背景を薄い水色に変更 */
+        /* スマホ用注意書きのスタイル */
+        .orientation-notice {
+            background-color: #fff3f3;
+            border: 2px solid #ffcdd2;
+            color: #d32f2f;
+            padding: 10px;
+            text-align: center;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+        /* PC等の広い画面では隠す（スマホのみ表示） */
+        @media (min-width: 768px) {
+            .orientation-notice { display: none; }
+        }
+
         body { font-family: 'Helvetica Neue', Arial, sans-serif; background: #e3f2fd; padding: 20px; color: #333; line-height: 1.6; }
         .container { max-width: 1100px; margin: 0 auto; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
         
-        /* ロゴとヘッダーのレイアウト */
         .header-container { display: flex; align-items: center; margin-bottom: 30px; border-bottom: 3px solid #0056b3; padding-bottom: 15px; position: relative; }
         .logo { width: 120px; height: auto; margin-right: 20px; border-radius: 8px; }
         .header-text { flex: 1; }
@@ -24,7 +39,6 @@
         .flex-row { display: flex; gap: 20px; margin-bottom: 20px; flex-wrap: wrap; }
         .flex-item { flex: 1; min-width: 200px; }
 
-        /* 資産形成セクションのレイアウト修正 */
         .checkbox-group { display: flex; gap: 10px; flex-wrap: wrap; background: #fff; padding: 10px; border: 1px solid #ddd; border-radius: 5px; align-items: center; }
         .other-wrapper { display: inline-flex; align-items: center; gap: 5px; }
         #otherAssetInput { width: 150px; padding: 4px 8px; font-size: 0.85em; }
@@ -34,15 +48,18 @@
         .hobby-item { background: #f9f9f9; padding: 8px; border-radius: 5px; border: 1px solid #eee; }
         .period-box { display: flex; flex-direction: column; gap: 2px; margin-top: 5px; visibility: hidden; }
         .period-label { font-size: 0.75em; color: #666; font-weight: normal; margin-bottom: 2px; }
+        
         .calc-btn { width: 100%; padding: 20px; background: #0056b3; color: white; border: none; border-radius: 10px; font-size: 1.3em; cursor: pointer; font-weight: bold; margin-top: 20px; }
         #result { margin-top: 30px; display: none; padding: 30px; background: #fffde7; border-radius: 15px; text-align: center; border: 2px solid #fff59d; }
         .total-val { font-size: 2.8em; color: #dc3545; font-weight: bold; }
+        
         #detailView { display: none; margin-top: 30px; }
         table { width: 100%; border-collapse: collapse; font-size: 0.85em; margin-bottom: 30px; }
         th, td { border: 1px solid #ddd; padding: 10px; text-align: right; }
         th { background: #f8f9fa; text-align: center; color: #0056b3; }
         .chart-container { position: relative; height: 400px; margin-bottom: 30px; }
         .advice-box { background: #e3f2fd; border: 2px solid #2196f3; border-radius: 10px; padding: 20px; margin-top: 30px; text-align: left; }
+        
         .benefit-box { background: #fff3e0; border: 2px solid #ff9800; border-radius: 12px; padding: 20px; margin-top: 25px; text-align: left; }
         .benefit-option { background: white; padding: 15px; border: 1px solid #ffb74d; border-radius: 8px; margin-bottom: 10px; cursor: pointer; display: flex; align-items: center; transition: 0.2s; font-size: 0.95em; }
         .benefit-option:hover { background: #fff8e1; border-color: #e65100; }
@@ -54,6 +71,10 @@
 <body onload="initChildrenForm()">
 
 <div class="container">
+    <div class="orientation-notice">
+        📱 スマホの方は画面を「横向き」にすると、グラフや表が見やすくなります。
+    </div>
+
     <div class="header-container">
         <img src="4.jpg" alt="MIRAI Lab Logo" class="logo">
         <div class="header-text">
@@ -143,30 +164,30 @@
 </div>
 
 <script>
-// --- マスターデータとロジック（不変） ---
+// --- マスターデータ設定（指定の年間金額に更新済み） ---
 const master = {
-    "認可保育園(公立)": {c:1800000, a:"0-2歳児は世帯年収で変動しますが、3歳以降は無償化対象です。"},
-    "認可保育園(私立)": {c:2100000, a:"基本は公立と同等ですが、独自のサービス費や延長保育代を確認しましょう。"},
-    "認可外保育園": {c:4200000, a:"無償化の補助上限を超えるケースが多く、事前の資金準備が重要です。"},
-    "認定こども園": {c:900000, a:"保育園枠と幼稚園枠で費用が異なります。給食費などの実費を確認。"},
-    "公立幼稚園": {c:500000, a:"3歳から保育料無償化。行事費や制服代などの初期費用がメインです。"},
-    "私立幼稚園": {c:1200000, a:"無償化でも入園料やバス代、教育充実費などで月数万円の負担が生じます。"},
-    "公立小学校": {c:2100000, a:"授業料は無料ですが、給食費や学用品、放課後の学童費を見込みましょう。"},
-    "私立小学校": {c:10000000, a:"学費に加え、寄付金や通学費が発生。初年度は200万円近い準備が必要です。"},
-    "公立中学校": {c:1600000, a:"部活動の遠征費や合宿代が意外な出費に。高校受験塾の費用も重なります。"},
-    "私立中学校": {c:4500000, a:"受験のための塾代（小4〜）から学費まで、1000万円単位の計画が必要です。"},
-    "公立高校": {c:1500000, a:"授業料実質無償化の対象でも、修学旅行積立や部活費の準備は必要です。"},
-    "私立高校": {c:3000000, a:"授業料軽減助成金がありますが、施設費や予備校代が別途かかります。"},
-    "国立大学": {c:2500000, a:"学費は一律で安いですが、一人暮らしをする場合の仕送り額が鍵となります。"},
-    "私立文系大学": {c:4500000, a:"4年間の学費に加え、ゼミの合宿や資格取得、就活費も見込んでおきましょう。"},
-    "私立理系大学": {c:6000000, a:"文系より実験・演習費が高く、院進学も視野に入れると期間が延びます。"},
-    "私立医科大学": {c:35000000, a:"6年間の学費が高額です。入学金も数百万単位になるため、早期準備が必須。"},
-    "専門学校（ビジネス系）": {c:2500000, a:"簿記や事務系は実習費が抑えめですが、資格受験料がかさみます。"},
-    "専門学校（工業・IT系）": {c:2800000, a:"2年間で集中的に学ぶため、PC購入代や機材費が初期に必要です。"},
-    "専門学校（医療・看護系）": {c:3500000, a:"3年制が多く、実習中の交通費や国家試験対策費が後半に発生します。"},
-    "専門学校（芸術・調理・美容系）": {c:3200000, a:"教材費、道具代、コンクール参加費など、実費が多い傾向です。"},
+    "認可保育園(公立)": {c:300000, a:"0-2歳児は世帯年収で変動しますが、3歳以降は無償化対象です。"},
+    "認可保育園(私立)": {c:300000, a:"基本は公立と同等ですが、独自のサービス費や延長保育代を確認しましょう。"},
+    "認可外保育園": {c:400000, a:"無償化の補助上限を超えるケースが多く、事前の資金準備が重要です。"},
+    "認定こども園": {c:400000, a:"保育園枠と幼稚園枠で費用が異なります。給食費などの実費を確認。"},
+    "公立幼稚園": {c:200000, a:"3歳から保育料無償化。行事費や制服代などの初期費用がメインです。"},
+    "私立幼稚園": {c:350000, a:"無償化でも入園料やバス代、教育充実費などで月数万円の負担が生じます。"},
+    "公立小学校": {c:200000, a:"授業料は無料ですが、給食費や学用品、放課後の学童費を見込みましょう。"},
+    "私立小学校": {c:700000, a:"学費に加え、寄付金や通学費が発生。初年度はまとまった準備が必要です。"},
+    "公立中学校": {c:200000, a:"部活動の遠征費や合宿代が意外な出費に。高校受験塾の費用も重なります。"},
+    "私立中学校": {c:1000000, a:"受験のための塾代（小4〜）から学費まで、しっかりした計画が必要です。"},
+    "公立高校": {c:120000, a:"授業料実質無償化の対象でも、修学旅行積立や部活費の準備は必要です。"},
+    "私立高校": {c:1000000, a:"授業料軽減助成金がありますが、施設費や予備校代が別途かかります。"},
+    "国立大学": {c:500000, a:"学費は比較的抑えられますが、一人暮らしをする場合の仕送り額が鍵となります。"},
+    "私立文系大学": {c:1000000, a:"4年間の学費に加え、ゼミの合宿や資格取得、就活費も見込んでおきましょう。"},
+    "私立理系大学": {c:1400000, a:"文系より実験・演習費が高く、院進学も視野に入れると期間が延びます。"},
+    "私立医科大学": {c:3000000, a:"6年間の学費が高額です。入学金も数百万単位になるため、早期準備が必須。"},
+    "専門学校（ビジネス系）": {c:1000000, a:"実習費が抑えめでも、資格受験料がかさむ場合があります。"},
+    "専門学校（工業・IT系）": {c:1000000, a:"2年間で集中的に学ぶため、PC購入代や機材費が初期に必要です。"},
+    "専門学校（医療・看護系）": {c:1200000, a:"3年制が多く、実習中の交通費や国家試験対策費が発生します。"},
+    "専門学校（芸術・調理・美容系）": {c:1200000, a:"教材費、道具代、コンクール参加費など、実費が多い傾向です。"},
     "スイミング": {c:120000, a:"4泳法習得まで続けると、トータル約80万円の支出に。"},
-    "サッカー（クラブ）": {c:150000, a:"月謝の他に遠征費や合宿代が年10万円ほど上乗せされます。"},
+    "サッカー（クラブ）": {c:150000, a:"月謝の他に遠征費や合宿代が年10万円ほど上乗せされることがあります。"},
     "サッカー（少年団）": {c:60000, a:"道具代などは抑えられますが、当番制などの保護者負担を確認。"},
     "野球（硬式）": {c:250000, a:"遠征費や道具代が高額になりやすいです。"},
     "野球（軟式）": {c:80000, a:"比較的安価ですが、チーム運営費などがかかる場合があります。"},
@@ -314,7 +335,7 @@ function preCalculate() {
                 for(let y=0; y<dur; y++) {
                     let target = (sAge + y) - curAge;
                     if(target >= 0 && target < 26) {
-                        let amt = master[v].c / dur;
+                        let amt = master[v].c; // 指定期金額を「年間費用」としてそのまま加算
                         yearlyData[target].total += amt; yearlyData[target][`c${i}`] += amt;
                         yearlyData[target].details.push(`${name}:${v}(${Math.round(amt).toLocaleString()}円)`);
                     }
@@ -358,7 +379,6 @@ function enableUnlock() {
 }
 
 async function finalProcess() {
-    // 【重要】新しいGASのURLに書き換えてください
     const gasUrl = "https://script.google.com/macros/s/AKfycbwS4tY_xoxa_tARby-iiOWtJUVFBKZaFILAuN0ffYKLYn88GPMS9_qliTqHKoLcmTLL/exec";
 
     document.getElementById('detailView').style.display = 'block';
